@@ -85,7 +85,7 @@ export interface LaunchTrip {
   price: number; unitLabel: string; description: string; amenities: string[]; capacity: number;
 }
 
-const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
+const BASE = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/+$/, "");
 const TOKEN_KEY = "navora_token";
 // Staff tokens live in sessionStorage so an admin session ends with the tab.
 const ADMIN_TOKEN_KEY = "navora_admin_token";
@@ -105,10 +105,13 @@ export interface AuthUser {
   hasPassword?: boolean;
 }
 
-/** Turns a stored /uploads path into something an <img> can load. The API
- *  hands back relative paths so the host can change without a data migration. */
-export const uploadSrc = (url?: string | null): string | undefined =>
-  url ? `${BASE}${url}` : undefined;
+/** Turns a stored upload URL (absolute Vercel Blob https:// URL or relative
+ *  local /uploads path) into something an <img> can load. */
+export const uploadSrc = (url?: string | null): string | undefined => {
+  if (!url) return undefined;
+  if (/^https?:\/\//i.test(url) || url.startsWith("data:") || url.startsWith("blob:")) return url;
+  return `${BASE}${url.startsWith("/") ? url : `/${url}`}`;
+};
 
 /** Turns the stored relative avatar path into something an <img> can load. */
 export const avatarSrc = uploadSrc;
@@ -388,7 +391,7 @@ async function request<T>(path: string, init: RequestInit = {}, as: "user" | "ad
       },
     });
   } catch {
-    throw new ApiError("Can't reach the server. Is the backend running on port 4000?", 0);
+    throw new ApiError("Can't reach the server. Please check your connection and try again.", 0);
   }
 
   const body = await res.json().catch(() => ({}));
@@ -784,7 +787,7 @@ export const api = {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
     } catch {
-      throw new ApiError("Can't reach the server. Is the backend running on port 4000?", 0);
+      throw new ApiError("Can't reach the server. Please check your connection and try again.", 0);
     }
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));

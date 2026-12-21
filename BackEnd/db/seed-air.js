@@ -12,7 +12,7 @@
  * keys.
  */
 import "dotenv/config";
-import { pool } from "../src/db.js";
+import { pool, logDbTarget } from "../src/db.js";
 
 const AIRPORTS = [
   { city: "Dhaka",        code: "DAC", name: "Hazrat Shahjalal International" },
@@ -61,6 +61,7 @@ const BUSINESS_CAPACITY = (4 - 1 + 1) * 4;   // rows 1-4, A/B/D/F
 const capacityFor = (code) => (code === "business" ? BUSINESS_CAPACITY : ECONOMY_CAPACITY);
 const CABIN_LABEL = { economy: "Economy", business: "Business" };
 
+logDbTarget("db:seed:air");
 const client = await pool.connect();
 
 try {

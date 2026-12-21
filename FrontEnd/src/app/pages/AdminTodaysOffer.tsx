@@ -65,8 +65,8 @@ const AnnouncementModal = ({ offer, onClose, onSave }: {
       setErrors(e => ({ ...e, image:"Use a JPG, PNG or WEBP image" }));
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setErrors(e => ({ ...e, image:"Choose an image under 5MB" }));
+    if (file.size > 4 * 1024 * 1024) {
+      setErrors(e => ({ ...e, image:"Choose an image under 4MB" }));
       return;
     }
     setErrors(e => { const n = { ...e }; delete n.image; return n; });
@@ -140,7 +140,7 @@ const AnnouncementModal = ({ offer, onClose, onSave }: {
               ) : (
                 <div style={{ textAlign:"center", color:"#9BAABF" }}>
                   <ImagePlus style={{ width:22, height:22, margin:"0 auto 6px", display:"block" }}/>
-                  <p style={{ fontSize:12.5, margin:0 }}>JPG, PNG or WEBP · under 5MB</p>
+                  <p style={{ fontSize:12.5, margin:0 }}>JPG, PNG or WEBP · under 4MB</p>
                 </div>
               )}
             </div>

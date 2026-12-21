@@ -359,7 +359,7 @@ export const BusSearchResultsPage = ({
               initial={{ opacity:0, y:12 }} animate={{ opacity:1, y:0 }} exit={{ opacity:0 }}
               transition={{ duration: DUR.sm, ease: EASE }}>
               <p className="text-sm font-bold text-foreground mb-1">{error}</p>
-              <p className="text-xs text-muted-foreground mb-5">Check that the API is running on port 4000.</p>
+              <p className="text-xs text-muted-foreground mb-5">Please check your connection and try again.</p>
               <motion.button onClick={onHome} className="h-10 px-6 rounded-xl bg-primary text-white text-sm font-bold" {...chipPress}>Change search</motion.button>
             </motion.div>
           ) : sorted.length===0 ? (

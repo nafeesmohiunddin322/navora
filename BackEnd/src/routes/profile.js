@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { query } from "../db.js";
 import { requireAuth, signToken } from "../middleware/auth.js";
-import { handleAvatarUpload, avatarUrlFor, deleteAvatarFile } from "../uploads.js";
+import { handleAvatarUpload, saveAvatarUpload, deleteAvatarFile } from "../uploads.js";
 
 export const profileRouter = Router();
 
@@ -109,9 +109,12 @@ profileRouter.post("/avatar", handleAvatarUpload, async (req, res, next) => {
     return res.status(400).json({ error: "No image was uploaded", fields: { avatar: "Choose an image" } });
   }
 
+  let newUrl = null;
   try {
     const prior = await query("SELECT avatar_url FROM users WHERE id = $1", [req.auth.sub]);
-    const newUrl = avatarUrlFor(req.file.filename);
+    if (!prior.rows[0]) return res.status(404).json({ error: "User no longer exists" });
+
+    newUrl = await saveAvatarUpload(req.auth.sub, req.file);
 
     const { rows } = await query(
       `UPDATE users SET avatar_url = $1
@@ -120,14 +123,18 @@ profileRouter.post("/avatar", handleAvatarUpload, async (req, res, next) => {
                 password_hash IS NOT NULL AS has_password`,
       [newUrl, req.auth.sub]
     );
-    if (!rows[0]) return res.status(404).json({ error: "User no longer exists" });
+    if (!rows[0]) {
+      await deleteAvatarFile(newUrl);
+      return res.status(404).json({ error: "User no longer exists" });
+    }
 
     // Only after the DB commit succeeds — an old photo is still useful if
     // something above failed and the new one never got attached to the account.
-    deleteAvatarFile(prior.rows[0]?.avatar_url);
+    await deleteAvatarFile(prior.rows[0].avatar_url);
 
     res.json({ user: publicUser(rows[0]) });
   } catch (err) {
+    await deleteAvatarFile(newUrl);
     next(err);
   }
 });
@@ -147,7 +154,7 @@ profileRouter.delete("/avatar", async (req, res, next) => {
       [req.auth.sub]
     );
 
-    deleteAvatarFile(prior.rows[0].avatar_url);
+    await deleteAvatarFile(prior.rows[0].avatar_url);
     res.json({ user: publicUser(rows[0]) });
   } catch (err) {
     next(err);
@@ -298,7 +305,7 @@ profileRouter.delete("/", async (req, res, next) => {
 
     // bookings and preferences cascade from the users row.
     await query("DELETE FROM users WHERE id = $1", [user.id]);
-    deleteAvatarFile(user.avatar_url);
+    await deleteAvatarFile(user.avatar_url);
     res.json({ ok: true });
   } catch (err) {
     next(err);

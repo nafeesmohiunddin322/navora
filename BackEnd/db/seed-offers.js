@@ -11,7 +11,7 @@
  * Safe to re-run: codes are matched on their natural key (code).
  */
 import "dotenv/config";
-import { pool } from "../src/db.js";
+import { pool, logDbTarget } from "../src/db.js";
 
 const OFFERS = [
   {
@@ -44,6 +44,7 @@ const OFFERS = [
   },
 ];
 
+logDbTarget("db:seed:offers");
 const client = await pool.connect();
 
 try {

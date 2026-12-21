@@ -1,4 +1,5 @@
-import { config } from "../config.js";
+import { waitUntil } from "@vercel/functions";
+import { config, isVercel } from "../config.js";
 import { query } from "../db.js";
 import { mailEnabled, transporter, mailFrom } from "../mailer.js";
 import { loadTicket } from "./load.js";
@@ -195,7 +196,8 @@ export async function startTicketEmail(ref) {
     const ticket = await loadTicket(ref);
     if (!ticket) return { status: "disabled" };
     if (!ticket.notifyEmail) return { status: "opted_out", to: ticket.recipient };
-    deliver(ticket);   // deliberately not awaited — deliver() records its own outcome
+    const delivery = deliver(ticket);   // deliberately not awaited — deliver() records its own outcome
+    if (isVercel) waitUntil(delivery);
     return { status: "sending", to: ticket.recipient };
   } catch (err) {
     console.error(`  ✗ ticket ${ref}: couldn't start email — ${err.message}`);

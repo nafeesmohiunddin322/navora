@@ -601,7 +601,7 @@ const BusRoutesContent = () => {
               ) : loadError ? (
                 <tr><td colSpan={9} style={{ padding:"44px 20px", textAlign:"center" }}>
                   <p style={{ fontSize:14, fontWeight:700, color:"#12244A", margin:"0 0 4px" }}>{loadError}</p>
-                  <p style={{ fontSize:12.5, color:"#6B7A99", margin:"0 0 14px" }}>Check that the API is running on port 4000, or sign in again.</p>
+                  <p style={{ fontSize:12.5, color:"#6B7A99", margin:"0 0 14px" }}>Please check your connection, or sign in again.</p>
                   <button onClick={load} style={{ height:36, padding:"0 16px", borderRadius:10, background:"#12244A", color:"white", border:"none", fontWeight:700, fontSize:13, cursor:"pointer" }}>Try again</button>
                 </td></tr>
               ) : filtered.length === 0 ? (

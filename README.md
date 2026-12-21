@@ -92,6 +92,14 @@ Open <http://localhost:5173> in your browser.
 2. Click the **"Staff Login"** link below the sign-in form.
 3. Sign in with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` you chose in `BackEnd/.env` (seeded via `npm run db:seed:all` or `npm run db:seed:admin`).
 
+## Deployment (Vercel + PostgreSQL)
+
+Navora is structured to deploy as two Vercel projects from this repository — `BackEnd` (Express on Vercel Functions with Fluid Compute) and `FrontEnd` (Vite static SPA with `FrontEnd/vercel.json` SPA rewrites) — backed by a hosted PostgreSQL database (such as Neon) and Vercel Blob for uploaded images.
+
+- **Backend project (`BackEnd/`):** set `DATABASE_URL`, `JWT_SECRET`, `FRONTEND_URL` (comma-separated allowed origins, no `*`), `BLOB_READ_WRITE_TOKEN`, and optional `FIREBASE_PROJECT_ID` / `SMTP_*` variables.
+- **Frontend project (`FrontEnd/`):** set `VITE_API_URL` to the deployed backend URL, plus optional `VITE_FIREBASE_*` variables (and add the deployed domain under Firebase Authorized Domains).
+- **Database schema & seeds:** run `npm run db:migrate` and the required `db:seed:*` scripts from `BackEnd/` with `DATABASE_URL` (and a strong, unique `ADMIN_PASSWORD` for `db:seed:admin`) set in your shell. Each script prints the target database host, database name, and environment before executing.
+
 ## Folder Structure
 
 ```text
