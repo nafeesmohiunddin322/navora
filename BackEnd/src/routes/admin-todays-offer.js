@@ -4,7 +4,7 @@ import { query } from "../db.js";
 import { requireAdmin } from "../middleware/auth.js";
 import {
   handleTodaysOfferUpload,
-  todaysOfferImageUrlFor,
+  saveTodaysOfferUpload,
   deleteTodaysOfferImage,
 } from "../uploads.js";
 
@@ -166,7 +166,7 @@ adminTodaysOfferRouter.delete("/:id", async (req, res, next) => {
     // Read the image path back as the row goes, or the file is orphaned on disk.
     const { rows } = await query("DELETE FROM todays_offers WHERE id = $1 RETURNING image_url", [id]);
     if (!rows.length) return res.status(404).json({ error: "Announcement not found" });
-    deleteTodaysOfferImage(rows[0].image_url);
+    await deleteTodaysOfferImage(rows[0].image_url);
     res.json({ ok: true });
   } catch (err) {
     next(err);
@@ -174,8 +174,6 @@ adminTodaysOfferRouter.delete("/:id", async (req, res, next) => {
 });
 
 /* ── POST /api/admin/todays-offer/:id/image ─────────────────────────────── */
-// multer has already written the file by the time this runs, so a missing row
-// or a failed update means cleaning up after ourselves before answering.
 
 adminTodaysOfferRouter.post("/:id/image", handleTodaysOfferUpload, async (req, res, next) => {
   const id = readId(req, res);
@@ -184,24 +182,29 @@ adminTodaysOfferRouter.post("/:id/image", handleTodaysOfferUpload, async (req, r
     return res.status(400).json({ error: "No image received", fields: { image: "Choose an image" } });
   }
 
-  const imageUrl = todaysOfferImageUrlFor(req.file.filename);
+  let imageUrl = null;
   try {
-    // The subquery still sees the pre-UPDATE row, which is how the file being
-    // replaced is identified for deletion.
+    const existing = await query("SELECT image_url FROM todays_offers WHERE id = $1", [id]);
+    if (!existing.rows.length) {
+      return res.status(404).json({ error: "Announcement not found" });
+    }
+
+    imageUrl = await saveTodaysOfferUpload(id, req.file);
+
     const { rows } = await query(
       `UPDATE todays_offers SET image_url = $1
         WHERE id = $2
-       RETURNING (SELECT image_url FROM todays_offers WHERE id = $2) AS old_url`,
+       RETURNING id`,
       [imageUrl, id]
     );
     if (!rows.length) {
-      deleteTodaysOfferImage(imageUrl);
+      await deleteTodaysOfferImage(imageUrl);
       return res.status(404).json({ error: "Announcement not found" });
     }
-    deleteTodaysOfferImage(rows[0].old_url);
+    await deleteTodaysOfferImage(existing.rows[0].image_url);
     res.json({ offer: await fetchAnnouncement(id) });
   } catch (err) {
-    deleteTodaysOfferImage(imageUrl);
+    await deleteTodaysOfferImage(imageUrl);
     next(err);
   }
 });
@@ -220,7 +223,7 @@ adminTodaysOfferRouter.delete("/:id/image", async (req, res, next) => {
       [id]
     );
     if (!rows.length) return res.status(404).json({ error: "Announcement not found" });
-    deleteTodaysOfferImage(rows[0].old_url);
+    await deleteTodaysOfferImage(rows[0].old_url);
     res.json({ offer: await fetchAnnouncement(id) });
   } catch (err) {
     next(err);

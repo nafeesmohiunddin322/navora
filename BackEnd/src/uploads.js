@@ -1,34 +1,32 @@
 import { existsSync, mkdirSync, unlinkSync } from "node:fs";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import multer from "multer";
+import { put, del } from "@vercel/blob";
+import { config, isVercel } from "./config.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-// Everything under here is served statically at /uploads (see server.js) and
-// is otherwise untracked — user-uploaded content doesn't belong in git.
+// Local fallback directory — served statically at /uploads in local dev only.
+// Directories are created lazily on first local write so Vercel's read-only
+// deployment filesystem never throws EROFS at module import.
 export const UPLOADS_DIR = path.join(here, "..", "uploads");
 export const AVATARS_DIR = path.join(UPLOADS_DIR, "avatars");
 export const TODAYS_OFFER_DIR = path.join(UPLOADS_DIR, "todays-offer");
-mkdirSync(AVATARS_DIR, { recursive: true });
-mkdirSync(TODAYS_OFFER_DIR, { recursive: true });
+
+export const useBlobStorage = Boolean(config.blob.token);
 
 const MAX_AVATAR_BYTES = 3 * 1024 * 1024; // 3MB
+// 4MB keeps multipart payloads safely under Vercel's 4.5MB Function body limit.
+const MAX_BANNER_BYTES = 4 * 1024 * 1024; // 4MB
 const ALLOWED_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, AVATARS_DIR),
-  filename: (req, file, cb) => {
-    const ext = ALLOWED_TYPES[file.mimetype] ?? "jpg";
-    // userId prefix makes a stale file for the same account easy to spot on
-    // disk; the random suffix defeats browser/CDN caching on re-upload.
-    cb(null, `${req.auth.sub}-${crypto.randomBytes(8).toString("hex")}.${ext}`);
-  },
-});
+const memoryStorage = multer.memoryStorage();
 
 export const avatarUpload = multer({
-  storage,
+  storage: memoryStorage,
   limits: { fileSize: MAX_AVATAR_BYTES, files: 1 },
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_TYPES[file.mimetype]) {
@@ -39,18 +37,77 @@ export const avatarUpload = multer({
   },
 }).single("avatar");
 
-/** The public path to store on the user row / hand back in API responses. */
-export const avatarUrlFor = (filename) => `/uploads/avatars/${filename}`;
+const bannerUpload = multer({
+  storage: memoryStorage,
+  limits: { fileSize: MAX_BANNER_BYTES, files: 1 },
+  fileFilter: (_req, file, cb) => {
+    if (!ALLOWED_TYPES[file.mimetype]) {
+      cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", "image"));
+      return;
+    }
+    cb(null, true);
+  },
+}).single("image");
 
-/** Best-effort cleanup — a missing or already-deleted file is not an error. */
-export function deleteAvatarFile(avatarUrl) {
-  if (!avatarUrl) return;
-  const filename = path.basename(avatarUrl);
-  const full = path.join(AVATARS_DIR, filename);
+function buildFilename(prefix, mimetype) {
+  const ext = ALLOWED_TYPES[mimetype] ?? "jpg";
+  return `${prefix}-${crypto.randomBytes(8).toString("hex")}.${ext}`;
+}
+
+async function saveImage({ folder, localDir, prefix, file }) {
+  const filename = buildFilename(prefix, file.mimetype);
+
+  if (useBlobStorage) {
+    const blob = await put(`${folder}/${filename}`, file.buffer, {
+      access: "public",
+      contentType: file.mimetype,
+      token: config.blob.token,
+    });
+    return blob.url;
+  }
+
+  if (isVercel) {
+    throw new Error("Image uploads on Vercel require BLOB_READ_WRITE_TOKEN to be configured");
+  }
+
+  mkdirSync(localDir, { recursive: true });
+  await writeFile(path.join(localDir, filename), file.buffer);
+  return `/uploads/${folder}/${filename}`;
+}
+
+async function deleteImage(url, localDir) {
+  if (!url) return;
+
+  if (/^https?:\/\//i.test(url)) {
+    if (useBlobStorage) {
+      try {
+        await del(url, { token: config.blob.token });
+      } catch {
+        // Best-effort cleanup — an already-deleted blob is not an error.
+      }
+    }
+    return;
+  }
+
+  if (isVercel) return;
+
+  const filename = path.basename(url);
+  const full = path.join(localDir, filename);
   if (existsSync(full)) {
-    try { unlinkSync(full); } catch { /* not worth failing the request over */ }
+    try {
+      unlinkSync(full);
+    } catch {
+      // Best-effort cleanup — not worth failing the request over.
+    }
   }
 }
+
+/** Saves an uploaded user avatar (Vercel Blob when configured, local disk otherwise). */
+export const saveAvatarUpload = (userId, file) =>
+  saveImage({ folder: "avatars", localDir: AVATARS_DIR, prefix: String(userId), file });
+
+/** Best-effort cleanup for both Vercel Blob URLs and legacy local /uploads paths. */
+export const deleteAvatarFile = (avatarUrl) => deleteImage(avatarUrl, AVATARS_DIR);
 
 /**
  * Wraps avatarUpload so a bad file (too large, wrong type) reaches the client
@@ -76,47 +133,14 @@ export function handleAvatarUpload(req, res, next) {
   });
 }
 
-/* ── Today's Offer banners ───────────────────────────────────────────────────
-   Same machinery as avatars, with a roomier cap: these are wide banner images
-   shown at the top of the popup, not 96px thumbnails. Only staff can reach
-   the route that uses this, so the bigger limit isn't a public upload hole. */
+/* ── Today's Offer banners ─────────────────────────────────────────────────── */
 
-const MAX_BANNER_BYTES = 5 * 1024 * 1024; // 5MB
+/** Saves an uploaded Today's Offer banner (Vercel Blob when configured, local disk otherwise). */
+export const saveTodaysOfferUpload = (offerId, file) =>
+  saveImage({ folder: "todays-offer", localDir: TODAYS_OFFER_DIR, prefix: String(offerId), file });
 
-const bannerStorage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, TODAYS_OFFER_DIR),
-  filename: (req, file, cb) => {
-    const ext = ALLOWED_TYPES[file.mimetype] ?? "jpg";
-    // Named after the announcement, not the admin, so a stale file is easy to
-    // match back to its row on disk.
-    cb(null, `${req.params.id}-${crypto.randomBytes(8).toString("hex")}.${ext}`);
-  },
-});
-
-const bannerUpload = multer({
-  storage: bannerStorage,
-  limits: { fileSize: MAX_BANNER_BYTES, files: 1 },
-  fileFilter: (_req, file, cb) => {
-    if (!ALLOWED_TYPES[file.mimetype]) {
-      cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", "image"));
-      return;
-    }
-    cb(null, true);
-  },
-}).single("image");
-
-/** The public path to store on the announcement row. */
-export const todaysOfferImageUrlFor = (filename) => `/uploads/todays-offer/${filename}`;
-
-/** Best-effort cleanup — a missing or already-deleted file is not an error. */
-export function deleteTodaysOfferImage(imageUrl) {
-  if (!imageUrl) return;
-  const filename = path.basename(imageUrl);
-  const full = path.join(TODAYS_OFFER_DIR, filename);
-  if (existsSync(full)) {
-    try { unlinkSync(full); } catch { /* not worth failing the request over */ }
-  }
-}
+/** Best-effort cleanup for both Vercel Blob URLs and legacy local /uploads paths. */
+export const deleteTodaysOfferImage = (imageUrl) => deleteImage(imageUrl, TODAYS_OFFER_DIR);
 
 /** Same error-shape wrapper as handleAvatarUpload, for the same reason. */
 export function handleTodaysOfferUpload(req, res, next) {
@@ -125,7 +149,7 @@ export function handleTodaysOfferUpload(req, res, next) {
     if (err.code === "LIMIT_FILE_SIZE") {
       return res.status(400).json({
         error: "Image is too large",
-        fields: { image: "Choose an image under 5MB" },
+        fields: { image: "Choose an image under 4MB" },
       });
     }
     if (err.code === "LIMIT_UNEXPECTED_FILE") {
