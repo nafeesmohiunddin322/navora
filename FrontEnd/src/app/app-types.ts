@@ -41,7 +41,7 @@ export const STR = {
     statModes:"Modes Used", statModesSub:"bus/train/air/launch",
     statSpent:"Total Spent", statSpentSub:"lifetime",
     loadingTrips:"Loading your trips…", loadTripsFailed:"Couldn't load your trips.",
-    apiHint:"Check that the API is running on port 4000.", tryAgain:"Try again",
+    apiHint:"Please check your connection and try again.", tryAgain:"Try again",
     noUpcoming:"No upcoming trips",
     noUpcomingSub:"You have no upcoming bookings. Start planning your next journey!",
     bookATrip:"Book a Trip", cancelledHeading:"Cancelled",

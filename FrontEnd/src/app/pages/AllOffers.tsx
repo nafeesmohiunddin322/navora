@@ -190,7 +190,7 @@ export const AllOffersPage = ({
           <div className="bg-card rounded-2xl border border-rose-200 dark:border-rose-500/30 p-10 text-center shadow-sm">
             <AlertCircle className="w-8 h-8 text-rose-400 mx-auto mb-3"/>
             <p className="text-sm font-bold text-foreground mb-1">{error}</p>
-            <p className="text-xs text-muted-foreground mb-5">Check that the API is running on port 4000.</p>
+            <p className="text-xs text-muted-foreground mb-5">Please check your connection and try again.</p>
             <button onClick={() => setAttempt(a => a + 1)} className="h-10 px-6 rounded-xl bg-primary text-white text-sm font-black">Try again</button>
           </div>
         ) : shown.length === 0 ? (

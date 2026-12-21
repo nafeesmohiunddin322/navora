@@ -424,7 +424,7 @@ export const OperatorsContent = () => {
                   <td colSpan={8} style={{ padding:"52px 20px", textAlign:"center" }}>
                     <AlertTriangle style={{ width:22, height:22, color:"#DC2626", margin:"0 auto 10px", display:"block" }}/>
                     <p style={{ fontSize:13.5, fontWeight:700, color:"#12244A", margin:"0 0 4px" }}>{loadError}</p>
-                    <p style={{ fontSize:12, color:"#9BAABF", margin:"0 0 14px" }}>Check that the API is running on port 4000.</p>
+                    <p style={{ fontSize:12, color:"#9BAABF", margin:"0 0 14px" }}>Please check your connection and try again.</p>
                     <button onClick={load} style={{ height:36, padding:"0 18px", borderRadius:10, border:"none", background:"#12244A", color:"white", fontSize:12.5, fontWeight:700, cursor:"pointer" }}>Try again</button>
                   </td>
                 </tr>
