@@ -12,7 +12,7 @@
  * keys.
  */
 import "dotenv/config";
-import { pool } from "../src/db.js";
+import { pool, logDbTarget } from "../src/db.js";
 
 const GHATS = ["Sadarghat (Dhaka)", "Barishal Ghat", "Bhola Ghat", "Patuakhali Ghat", "Hularhat Ghat"];
 
@@ -64,6 +64,7 @@ const ROUTES = [
   ]],
 ];
 
+logDbTarget("db:seed:launch");
 const client = await pool.connect();
 
 try {

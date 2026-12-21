@@ -8,9 +8,11 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { pool } from "../src/db.js";
+import { pool, logDbTarget } from "../src/db.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
+
+logDbTarget("db:migrate");
 
 try {
   const sql = await readFile(join(here, "schema.sql"), "utf8");

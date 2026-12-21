@@ -11,7 +11,7 @@
  * Safe to re-run: operators and routes are matched on their natural keys.
  */
 import "dotenv/config";
-import { pool } from "../src/db.js";
+import { pool, logDbTarget } from "../src/db.js";
 
 const CITIES = [
   "Dhaka", "Chittagong", "Sylhet", "Rajshahi", "Khulna", "Cox's Bazar", "Barisal",
@@ -90,6 +90,7 @@ const FARE_CODE = {
   "AC": "ac", "Non-AC": "non_ac", "AC Sleeper": "ac_sleeper", "Semi-Sleeper": "semi_sleeper",
 };
 
+logDbTarget("db:seed:bus");
 const client = await pool.connect();
 
 try {

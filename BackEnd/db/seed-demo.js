@@ -14,7 +14,7 @@
  * spacing between journeys intact.
  */
 import "dotenv/config";
-import { pool } from "../src/db.js";
+import { pool, logDbTarget } from "../src/db.js";
 
 /* ── Reference data, mirrored from the frontend mock ─────────────────────── */
 
@@ -168,6 +168,7 @@ const shiftDate = (iso, shift) =>
 
 /* ── Seeding ─────────────────────────────────────────────────────────────── */
 
+logDbTarget("db:seed:demo");
 const client = await pool.connect();
 
 try {

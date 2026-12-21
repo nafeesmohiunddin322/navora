@@ -10,7 +10,7 @@
  */
 import "dotenv/config";
 import bcrypt from "bcryptjs";
-import { pool } from "../src/db.js";
+import { pool, logDbTarget } from "../src/db.js";
 
 const name = (process.env.ADMIN_NAME ?? "Super Admin").trim();
 const email = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
@@ -24,6 +24,8 @@ if (password.length < 6) {
   console.error("\n  ✗ ADMIN_PASSWORD must be at least 6 characters.\n");
   process.exit(1);
 }
+
+logDbTarget("db:seed:admin");
 
 try {
   const { rows } = await pool.query(

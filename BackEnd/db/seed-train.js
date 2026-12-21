@@ -13,7 +13,7 @@
  * natural keys.
  */
 import "dotenv/config";
-import { pool } from "../src/db.js";
+import { pool, logDbTarget } from "../src/db.js";
 
 // "Kamalapur (Dhaka)" matches the station name db/seed-demo.js already used
 // for Dhaka's rail terminus - keeping it identical here avoids seeding a
@@ -63,6 +63,7 @@ const SEAT_CAPACITY = 5 * 10 * 4;   // 5 chair coaches x 10 rows x 4 cols
 const BERTH_CAPACITY = 6 * 4 * 6;   // 6 berth coaches x 4 compartments x 6 berths
 const capacityFor = (code) => (code === "ac_berth" ? BERTH_CAPACITY : SEAT_CAPACITY);
 
+logDbTarget("db:seed:train");
 const client = await pool.connect();
 
 try {
