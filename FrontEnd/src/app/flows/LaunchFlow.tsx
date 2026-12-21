@@ -5,18 +5,18 @@ import {
   Briefcase
 } from "lucide-react";
 import type { LaunchResult, LaunchCabinClass, LaunchUnit, SeatStatus } from "@/app/app-types";
-import deckAvailableImg from "@/assets_seats/launch/web/deck-available.webp";
-import deckBookedImg from "@/assets_seats/launch/web/deck-booked.webp";
-import deckSelectedImg from "@/assets_seats/launch/web/deck-selected.webp";
-import singleAvailableTopImg from "@/assets_seats/launch/web/single-available-top.webp";
-import singleBookedTopImg from "@/assets_seats/launch/web/single-booked-top.webp";
-import singleSelectedTopImg from "@/assets_seats/launch/web/single-selected-top.webp";
-import doubleAvailableTopImg from "@/assets_seats/launch/web/double-available-top.webp";
-import doubleBookedTopImg from "@/assets_seats/launch/web/double-booked-top.webp";
-import doubleSelectedTopImg from "@/assets_seats/launch/web/double-selected-top.webp";
-import vipAvailableTopImg from "@/assets_seats/launch/web/vip-available-top.webp";
-import vipBookedTopImg from "@/assets_seats/launch/web/vip-booked-top.webp";
-import vipSelectedTopImg from "@/assets_seats/launch/web/vip-selected-top.webp";
+import deckAvailableImg from "@/assets_seats/Launch/web/deck-available.webp";
+import deckBookedImg from "@/assets_seats/Launch/web/deck-booked.webp";
+import deckSelectedImg from "@/assets_seats/Launch/web/deck-selected.webp";
+import singleAvailableTopImg from "@/assets_seats/Launch/web/single-available-top.webp";
+import singleBookedTopImg from "@/assets_seats/Launch/web/single-booked-top.webp";
+import singleSelectedTopImg from "@/assets_seats/Launch/web/single-selected-top.webp";
+import doubleAvailableTopImg from "@/assets_seats/Launch/web/double-available-top.webp";
+import doubleBookedTopImg from "@/assets_seats/Launch/web/double-booked-top.webp";
+import doubleSelectedTopImg from "@/assets_seats/Launch/web/double-selected-top.webp";
+import vipAvailableTopImg from "@/assets_seats/Launch/web/vip-available-top.webp";
+import vipBookedTopImg from "@/assets_seats/Launch/web/vip-booked-top.webp";
+import vipSelectedTopImg from "@/assets_seats/Launch/web/vip-selected-top.webp";
 import { motion, AnimatePresence } from "motion/react";
 import { RouteBar, StepBar, STEP_LABELS_LAUNCH } from "@/app/ui-components";
 import {
