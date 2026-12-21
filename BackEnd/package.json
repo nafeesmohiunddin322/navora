@@ -20,6 +20,8 @@
     "db:seed:all": "npm run db:seed:bus && npm run db:seed:train && npm run db:seed:air && npm run db:seed:launch && npm run db:seed:offers && npm run db:seed:admin"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
+    "@vercel/functions": "^4.0.7",
     "bcryptjs": "2.4.3",
     "cors": "2.8.5",
     "dotenv": "16.4.5",

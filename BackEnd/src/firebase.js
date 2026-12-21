@@ -1,4 +1,4 @@
-import { initializeApp } from "firebase-admin/app";
+import { getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { config } from "./config.js";
 
@@ -18,7 +18,11 @@ const { projectId } = config.firebase;
 
 export const firebaseEnabled = Boolean(projectId);
 
-const auth = firebaseEnabled ? getAuth(initializeApp({ projectId })) : null;
+const firebaseApp = firebaseEnabled
+  ? (getApps()[0] ?? initializeApp({ projectId }))
+  : null;
+
+const auth = firebaseApp ? getAuth(firebaseApp) : null;
 
 /** Resolves to the decoded token, or throws if it is forged, expired or for another project. */
 export const verifyFirebaseToken = (idToken) => auth.verifyIdToken(idToken);

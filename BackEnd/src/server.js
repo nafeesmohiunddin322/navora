@@ -1,6 +1,6 @@
 import express from "express";
 import cors from "cors";
-import { config } from "./config.js";
+import { config, isVercel } from "./config.js";
 import { assertConnection } from "./db.js";
 import { authRouter } from "./routes/auth.js";
 import { tripsRouter } from "./routes/trips.js";
@@ -28,19 +28,31 @@ import { settingsRouter } from "./routes/settings.js";
 import { adminOffersRouter } from "./routes/admin-offers.js";
 import { todaysOfferRouter } from "./routes/todays-offer.js";
 import { adminTodaysOfferRouter } from "./routes/admin-todays-offer.js";
-import { UPLOADS_DIR } from "./uploads.js";
+import { UPLOADS_DIR, useBlobStorage } from "./uploads.js";
 import { verifyMailer } from "./mailer.js";
 import { firebaseEnabled } from "./firebase.js";
 
 const app = express();
 
-app.use(cors({ origin: config.clientOrigin }));
+app.use(
+  cors({
+    origin(origin, cb) {
+      if (!origin || config.allowedOrigins.includes(origin.replace(/\/+$/, ""))) {
+        return cb(null, true);
+      }
+      return cb(null, false);
+    },
+  })
+);
 app.use(express.json({ limit: "100kb" }));
 
-// Uploaded avatars, served as plain static files — <img> tags load these
-// cross-origin without CORS trouble since images aren't fetch/XHR requests.
-app.use("/uploads", express.static(UPLOADS_DIR));
+// Local-dev static serving for disk-backed uploads (skipped on Vercel where
+// uploads are stored in Vercel Blob and served directly from Blob URLs).
+if (!isVercel) {
+  app.use("/uploads", express.static(UPLOADS_DIR));
+}
 
+app.get("/", (_req, res) => res.json({ ok: true, service: "navora-api" }));
 app.get("/api/health", (_req, res) => res.json({ ok: true, service: "navora-api" }));
 
 app.use("/api/auth", authRouter);
@@ -74,31 +86,41 @@ app.use((_req, res) => res.status(404).json({ error: "Not found" }));
 
 // Anything a route passes to next(err) lands here. The real error stays in the
 // server log; the client only ever sees a generic message.
-app.use((err, _req, res, _next) => {
+app.use((err, _req, res, next) => {
   console.error("[api]", err);
+  if (res.headersSent) return next(err);
   res.status(500).json({ error: "Something went wrong on our end" });
 });
 
-try {
-  const info = await assertConnection();
-  console.log(`  ✓ database: ${info.db} (as ${info.usr})`);
-} catch (err) {
-  const hint =
-    err.code === "3D000" || err.code === "28P01"
-      ? "  → run `npm run db:setup` then `npm run db:migrate`"
-      : "  → is the postgresql service running?";
-  console.error(`\n  ✗ cannot reach database: ${err.message}\n${hint}\n`);
-  process.exit(1);
+export default app;
+
+// Only start the HTTP listener and run boot-time checks in local development.
+// On Vercel, the exported Express app is invoked directly by Fluid Compute.
+if (!isVercel) {
+  try {
+    const info = await assertConnection();
+    console.log(`  ✓ database: ${info.db} (as ${info.usr})`);
+  } catch (err) {
+    const hint =
+      err.code === "3D000" || err.code === "28P01"
+        ? "  → run `npm run db:setup` then `npm run db:migrate`"
+        : "  → is the postgresql service running?";
+    console.error(`\n  ✗ cannot reach database: ${err.message}\n${hint}\n`);
+    process.exit(1);
+  }
+
+  // Not awaited: an SMTP server that is slow to answer shouldn't hold up the
+  // API, and a failed login is reported rather than fatal — see mailer.js.
+  verifyMailer();
+  console.log(firebaseEnabled
+    ? `  ✓ google/facebook sign-in: Firebase project ${config.firebase.projectId}`
+    : "  • google/facebook sign-in: disabled (set FIREBASE_PROJECT_ID in .env)");
+  console.log(useBlobStorage
+    ? "  ✓ uploads: Vercel Blob"
+    : "  • uploads: local disk (BackEnd/uploads)");
+
+  app.listen(config.port, () => {
+    console.log(`  ✓ Navora API on http://localhost:${config.port}`);
+    console.log(`  ✓ allowing origins: ${config.allowedOrigins.join(", ")}\n`);
+  });
 }
-
-// Not awaited: an SMTP server that is slow to answer shouldn't hold up the
-// API, and a failed login is reported rather than fatal — see mailer.js.
-verifyMailer();
-console.log(firebaseEnabled
-  ? `  ✓ google/facebook sign-in: Firebase project ${config.firebase.projectId}`
-  : "  • google/facebook sign-in: disabled (set FIREBASE_PROJECT_ID in .env)");
-
-app.listen(config.port, () => {
-  console.log(`  ✓ Navora API on http://localhost:${config.port}`);
-  console.log(`  ✓ allowing origin ${config.clientOrigin}\n`);
-});
