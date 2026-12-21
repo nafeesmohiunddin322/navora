@@ -10,18 +10,29 @@
  */
 import "dotenv/config";
 import bcrypt from "bcryptjs";
-import { pool, logDbTarget } from "../src/db.js";
+import { pool, describeDbTarget, logDbTarget } from "../src/db.js";
 
 const name = (process.env.ADMIN_NAME ?? "Super Admin").trim();
 const email = (process.env.ADMIN_EMAIL ?? "").trim().toLowerCase();
 const password = process.env.ADMIN_PASSWORD ?? "";
 
+const target = describeDbTarget();
+
 if (!email || !password) {
-  console.error("\n  ✗ Set ADMIN_EMAIL and ADMIN_PASSWORD in BackEnd/.env first.\n");
+  console.error("\n  ✗ Set ADMIN_EMAIL and ADMIN_PASSWORD in BackEnd/.env or your shell first.\n");
+  await pool.end();
+  process.exit(1);
+}
+if (!target.isLocal && password.length < 12) {
+  console.error(
+    `\n  ✗ Refusing to seed hosted database (${target.database} @ ${target.host}): ADMIN_PASSWORD must be at least 12 characters.\n`
+  );
+  await pool.end();
   process.exit(1);
 }
 if (password.length < 6) {
   console.error("\n  ✗ ADMIN_PASSWORD must be at least 6 characters.\n");
+  await pool.end();
   process.exit(1);
 }
 

@@ -78,7 +78,7 @@ export function describeDbTarget() {
       process.env.VERCEL_ENV ||
       process.env.NODE_ENV ||
       (hosted ? "hosted (DATABASE_URL)" : "local (DATABASE_URL)");
-    return { host: meta.host, database: meta.database, environment };
+    return { host: meta.host, database: meta.database, environment, isLocal: !hosted };
   }
 
   const hosted = !isLocalHost(config.db.host);
@@ -86,7 +86,7 @@ export function describeDbTarget() {
     process.env.VERCEL_ENV ||
     process.env.NODE_ENV ||
     (hosted ? "hosted" : "local");
-  return { host: config.db.host, database: config.db.name, environment };
+  return { host: config.db.host, database: config.db.name, environment, isLocal: !hosted };
 }
 
 export function logDbTarget(scriptName) {
