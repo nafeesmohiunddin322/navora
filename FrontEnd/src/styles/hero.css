@@ -1,0 +1,49 @@
+/* Home page hero: a slow Ken Burns drift on the background photo, a
+   staggered fade-up for the tag/heading/subtitle (replayed whenever the
+   traveller switches Bus/Train/Flight/Launch via a `key` remount), and a
+   rise-in for the floating search card. Transform/opacity only, so it stays
+   cheap on low-end phones. */
+
+@keyframes hero-kenburns {
+  0%   { transform: scale(1.06) translate3d(0, 0, 0); }
+  50%  { transform: scale(1.14) translate3d(-1%, -1%, 0); }
+  100% { transform: scale(1.06) translate3d(0, 0, 0); }
+}
+.hero-bg-animated {
+  animation: hero-kenburns 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes hero-fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hero-fade-up {
+  animation: hero-fade-up 0.6s cubic-bezier(.21,.86,.34,1) both;
+}
+.hero-fade-up-1 { animation-delay: 0.05s; }
+.hero-fade-up-2 { animation-delay: 0.14s; }
+.hero-fade-up-3 { animation-delay: 0.24s; }
+
+@keyframes hero-card-rise {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.hero-card-rise {
+  animation: hero-card-rise 0.7s cubic-bezier(.21,.86,.34,1) both;
+  animation-delay: 0.2s;
+}
+
+@keyframes hero-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+.hero-float {
+  animation: hero-float 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bg-animated, .hero-fade-up, .hero-card-rise, .hero-float {
+    animation: none !important;
+  }
+}

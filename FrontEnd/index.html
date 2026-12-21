@@ -1,0 +1,30 @@
+
+  <!DOCTYPE html>
+  <html lang="en">
+    <head>
+      
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Navora - Bangladesh Smart Public Transport Booking Platform</title>
+      <meta name="description" content="Easily book bus, train, air, and launch tickets in Bangladesh with a user-friendly platform that simplifies travel planning for all journeys." />
+      <meta name="robots" content="noindex, nofollow" />
+      <style>html, body { height: 100%; margin: 0; } #root { height: 100%; }</style>
+      <!-- Paint the saved theme before React mounts, so a dark-theme reload
+           never flashes a white page. App.tsx keeps this key in step. -->
+      <script>
+        try {
+          if (localStorage.getItem("navora_theme") === "dark")
+            document.documentElement.classList.add("dark");
+        } catch (e) { /* storage unavailable — light theme is the fallback */ }
+      </script>
+      
+    </head>
+
+    <body>
+      
+      <div id="root"></div>
+      <script type="module" src="/src/main.tsx"></script>
+      
+    </body>
+  </html>
+  

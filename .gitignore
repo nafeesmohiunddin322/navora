@@ -1,0 +1,51 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+.next/
+out/
+
+# Environment variables & secrets (keep *.env.example templates)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.navora-logs/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.tmp
+*.tmp.*
+
+# Local runtime uploads (user avatars & offer banners, recreated on startup)
+BackEnd/uploads/
+
+# Local database data directories & dumps (keep BackEnd/db/schema.sql tracked)
+pgdata/
+postgres-data/
+data/postgres/
+dumps/
+backups/
+*.dump
+*.pgdump
+*.sql.gz
+*.sql.bak
+*.bak
+*.sqlite
+*.sqlite3
+*.db

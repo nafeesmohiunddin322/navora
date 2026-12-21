@@ -1,0 +1,35 @@
+{
+  "name": "navora-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Navora - Bangladesh public transport booking platform API",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "db:setup": "node db/setup.js",
+    "db:migrate": "node db/migrate.js",
+    "db:seed": "node db/seed-demo.js",
+    "db:seed:bus": "node db/seed-bus.js",
+    "db:seed:train": "node db/seed-train.js",
+    "db:seed:air": "node db/seed-air.js",
+    "db:seed:launch": "node db/seed-launch.js",
+    "db:seed:offers": "node db/seed-offers.js",
+    "db:seed:admin": "node db/seed-admin.js",
+    "db:seed:all": "npm run db:seed:bus && npm run db:seed:train && npm run db:seed:air && npm run db:seed:launch && npm run db:seed:offers && npm run db:seed:admin"
+  },
+  "dependencies": {
+    "bcryptjs": "2.4.3",
+    "cors": "2.8.5",
+    "dotenv": "16.4.5",
+    "express": "4.21.2",
+    "firebase-admin": "^13.10.0",
+    "jsonwebtoken": "9.0.2",
+    "jspdf": "^4.2.1",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^10.0.10",
+    "pg": "8.13.1",
+    "zod": "3.24.1"
+  }
+}
